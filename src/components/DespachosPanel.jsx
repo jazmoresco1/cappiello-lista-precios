@@ -32,6 +32,8 @@ td{border:1px solid #9E1B1F;padding:6px;font-size:12px}
 .tot td{background:#9E1B1F;color:#fff;font-weight:700}
 .campos p{margin:6px 0;font-size:14px}
 .lbl{display:inline-block;width:160px}
+.obs{margin-top:16px}
+.linea{border-bottom:1px solid #000;height:26px}
 </style></head><body>
 <div style="display:flex;justify-content:space-between">
   <div><div class="rojo" style="font-size:26px;font-weight:900;font-style:italic">MONSTERTRAIL</div>
@@ -53,6 +55,7 @@ td{border:1px solid #9E1B1F;padding:6px;font-size:12px}
 <table><thead><tr><th>CODIGO</th><th>DESCRIPCIÓN</th><th>CANT.</th><th>TOTAL</th></tr></thead>
 <tbody>${filas}</tbody>
 <tfoot><tr class="tot"><td colspan="3" style="text-align:right">TOTAL</td><td style="text-align:right">${fmt(total)}</td></tr></tfoot></table>
+<div class="obs"><strong>Observaciones:</strong><div class="linea"></div><div class="linea"></div><div class="linea"></div><div class="linea"></div><div class="linea"></div></div>
 </body></html>`;
 }
 

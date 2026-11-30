@@ -53,9 +53,9 @@ td{border:1px solid #9E1B1F;padding:6px;font-size:12px}
   <p><span class="lbl">Nro de seguimiento:</span> ${seg.codigo || ""}</p>
 </div>
 <table><thead><tr><th>CODIGO</th><th>DESCRIPCIÓN</th><th>CANT.</th><th>TOTAL</th></tr></thead>
-<tbody>${filas}</tbody>
+<tbody>${filas}<tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td><td></td></tr></tbody>
 <tfoot><tr class="tot"><td colspan="3" style="text-align:right">TOTAL</td><td style="text-align:right">${fmt(total)}</td></tr></tfoot></table>
-<div class="obs"><div class="linea"></div><div class="linea"></div><div class="linea"></div><div class="linea"></div><div class="linea"></div></div>
+
 </body></html>`;
 }
 

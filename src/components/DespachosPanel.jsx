@@ -49,29 +49,36 @@ function soporteAluminio(t) {
   if (/hilux/.test(t)) return /\b16\b|2016/.test(t) ? "SEA058" : /0515|2005|2015/.test(t) ? "SEA050" : "SEA ???";
   return "SEA ???";
 }
-function codigoRemito(p) {
+// Cada producto se separa en dos renglones: el estribo y su soporte.
+// Si no se reconoce el soporte, queda "SEA ________" para completar a mano.
+function partesRemito(p) {
   const t = (p.titulo || "").toLowerCase();
-  if (!/estribo/.test(t)) return p.sku || "";
-  // Estribos de aluminio (catálogo Steel Tiger): base por línea y color, soporte de aluminio por vehículo.
+  if (!/estribo/.test(t)) return { base: p.sku || "", soporte: null };
+  const sinHueco = (c) => (c === "SEA ???" ? "SEA ________" : c);
   if (/impactus|optimus|strong|alumin/.test(t)) {
     const negro = /negr/.test(t);
-    let baseAl = "SIN BASE ???";
+    let baseAl = "SIN BASE ________";
     if (/impactus/.test(t)) baseAl = negro ? "EIMN000N" : "EIM000";
     else if (/optimus/.test(t)) baseAl = negro ? "EOPN000" : "EOP000";
     else if (/strong/.test(t)) baseAl = negro ? "ESGN000" : "ESG000";
-    return `${baseAl} + ${soporteAluminio(t)}`;
+    return { base: baseAl, soporte: sinHueco(soporteAluminio(t)) };
   }
   let base = "EBW000";
   if (/silverado|chevrolet|chev /.test(t)) base = "EBWL001";
   else if (/galvaniz/.test(t) && !/wild/.test(t)) base = "EBT000";
-  return `${base} + ${soporteBlacktrend(t)}`;
+  return { base, soporte: sinHueco(soporteBlacktrend(t)) };
 }
 
 function remitoHtml(v, seg) {
-  const filas = (v.productos || []).map((p) =>
-    `<tr><td>${codigoRemito(p)}</td><td>${p.titulo || ""}</td><td style="text-align:center">${p.cantidad}</td>` +
-    `<td style="text-align:right">${fmt(p.precio_unitario * p.cantidad)}</td></tr>`
-  ).join("");
+  const fila = (cod, desc, cant, tot) =>
+    `<tr><td>${cod}</td><td>${desc}</td><td style="text-align:center">${cant}</td><td style="text-align:right">${tot}</td></tr>`;
+  const filas = (v.productos || []).map((p) => {
+    const partes = partesRemito(p);
+    const principal = fila(partes.base, p.titulo || "", p.cantidad, fmt(p.precio_unitario * p.cantidad));
+    return partes.soporte
+      ? principal + fila(partes.soporte, "Soporte estribo", p.cantidad, "")
+      : principal;
+  }).join("");
   const total = (v.productos || []).reduce((s, p) => s + p.precio_unitario * p.cantidad, 0);
   const dir = v.envio?.direccion;
   const direccion = dir ? [dir.address_line, dir.city?.name, dir.state?.name, dir.comment && `Obs: ${dir.comment}`].filter(Boolean).join(", ") : "";

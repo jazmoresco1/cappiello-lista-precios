@@ -13,19 +13,39 @@ const LINKS_GENERICOS = Object.values(LINK_TRANSPORTE);
 
 const fmt = (n) => "$ " + Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
-// Código del producto en el remito. Los estribos salen como BASE + SOPORTE.
-// Base: EBW000 (por defecto), EBWL001 (Silverado), EBT000 (acero galvanizado sin Wild).
-// Soporte según el vehículo del título. Si no se reconoce el vehículo, queda "SEA ???" para completar a mano.
-const SOPORTE_POR_VEHICULO = { titano: "SEA163", silverado: "SEA162" };
+// Código del producto en el remito. Los estribos BlackTrend salen como BASE + SOPORTE.
+// Base (catálogo Steel Tiger): EBW000 (Wild), EBT000 (acero galvanizado sin Wild), EBWL001 (Silverado Wild).
+// Soporte BlackTrend por vehículo (catálogo Steel Tiger). Si el título no alcanza para saber el modelo,
+// queda "SEA ???" para completar a mano.
+function soporteBlacktrend(t) {
+  if (/titano/.test(t)) return "SEA163";
+  if (/silverado/.test(t)) return "SEA162";
+  if (/toro/.test(t)) return "SEA160";
+  if (/rampage/.test(t) || /\bram\b/.test(t)) return "SEA161";
+  if (/amarok/.test(t)) return "SEA154";
+  if (/np300|frontier|alaskan/.test(t)) return "SEA159";
+  if (/\bs10\b/.test(t) && !/2011/.test(t)) return "SEA155";
+  if (/ranger/.test(t)) {
+    if (/\b23\b|2023/.test(t)) return "SEA157";
+    if (/\b12\b|2012/.test(t)) return "SEA156";
+    return "SEA ???";
+  }
+  if (/hilux/.test(t)) {
+    if (/\b16\b|2016/.test(t)) return "SEA158";
+    if (/0515|2005|2015/.test(t)) return "SEA150";
+    return "SEA ???";
+  }
+  return "SEA ???";
+}
 function codigoRemito(p) {
   const t = (p.titulo || "").toLowerCase();
   if (!/estribo/.test(t)) return p.sku || "";
+  // Los de aluminio (Impactus, Optimus, Strong, Status) tienen otra base y otros soportes: queda el SKU de ML.
+  if (/impactus|optimus|strong|status|alumin/.test(t)) return p.sku || "";
   let base = "EBW000";
   if (/silverado|chevrolet|chev /.test(t)) base = "EBWL001";
   else if (/galvaniz/.test(t) && !/wild/.test(t)) base = "EBT000";
-  const veh = Object.keys(SOPORTE_POR_VEHICULO).find((k) => t.includes(k));
-  const soporte = veh ? SOPORTE_POR_VEHICULO[veh] : "SEA ???";
-  return `${base} + ${soporte}`;
+  return `${base} + ${soporteBlacktrend(t)}`;
 }
 
 function remitoHtml(v, seg) {

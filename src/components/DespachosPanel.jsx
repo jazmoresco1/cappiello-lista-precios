@@ -13,9 +13,24 @@ const LINKS_GENERICOS = Object.values(LINK_TRANSPORTE);
 
 const fmt = (n) => "$ " + Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
+// Código del producto en el remito. Los estribos salen como BASE + SOPORTE.
+// Base: EBW000 (por defecto), EBWL001 (Silverado), EBT000 (acero galvanizado sin Wild).
+// Soporte según el vehículo del título. Si no se reconoce el vehículo, queda "SEA ???" para completar a mano.
+const SOPORTE_POR_VEHICULO = { titano: "SEA163", silverado: "SEA162" };
+function codigoRemito(p) {
+  const t = (p.titulo || "").toLowerCase();
+  if (!/estribo/.test(t)) return p.sku || "";
+  let base = "EBW000";
+  if (/silverado|chevrolet|chev /.test(t)) base = "EBWL001";
+  else if (/galvaniz/.test(t) && !/wild/.test(t)) base = "EBT000";
+  const veh = Object.keys(SOPORTE_POR_VEHICULO).find((k) => t.includes(k));
+  const soporte = veh ? SOPORTE_POR_VEHICULO[veh] : "SEA ???";
+  return `${base} + ${soporte}`;
+}
+
 function remitoHtml(v, seg) {
   const filas = (v.productos || []).map((p) =>
-    `<tr><td>${p.sku || ""}</td><td>${p.titulo || ""}</td><td style="text-align:center">${p.cantidad}</td>` +
+    `<tr><td>${codigoRemito(p)}</td><td>${p.titulo || ""}</td><td style="text-align:center">${p.cantidad}</td>` +
     `<td style="text-align:right">${fmt(p.precio_unitario * p.cantidad)}</td></tr>`
   ).join("");
   const total = (v.productos || []).reduce((s, p) => s + p.precio_unitario * p.cantidad, 0);

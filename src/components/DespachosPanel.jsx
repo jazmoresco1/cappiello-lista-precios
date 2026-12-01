@@ -37,11 +37,30 @@ function soporteBlacktrend(t) {
   }
   return "SEA ???";
 }
+// Soportes de aluminio por vehículo (catálogo Steel Tiger). Si no alcanza el título, "SEA ???".
+function soporteAluminio(t) {
+  if (/titano/.test(t)) return "SEA063";
+  if (/amarok/.test(t)) return "SEA054";
+  if (/np300|frontier|alaskan/.test(t)) return "SEA059";
+  if (/rampage/.test(t) || /\bram\b/.test(t)) return "SEA066";
+  if (/\bs10\b/.test(t)) return /2011/.test(t) ? "SEA053" : "SEA055";
+  if (/nueva/.test(t) && /ranger/.test(t)) return /\b23\b|2023/.test(t) ? "SEA057" : /\b12\b|2012/.test(t) ? "SEA056" : "SEA ???";
+  if (/ranger/.test(t)) return /0011|2011/.test(t) ? "SEA051" : "SEA ???";
+  if (/hilux/.test(t)) return /\b16\b|2016/.test(t) ? "SEA058" : /0515|2005|2015/.test(t) ? "SEA050" : "SEA ???";
+  return "SEA ???";
+}
 function codigoRemito(p) {
   const t = (p.titulo || "").toLowerCase();
   if (!/estribo/.test(t)) return p.sku || "";
-  // Los de aluminio (Impactus, Optimus, Strong, Status) tienen otra base y otros soportes: queda el SKU de ML.
-  if (/impactus|optimus|strong|status|alumin/.test(t)) return p.sku || "";
+  // Estribos de aluminio (catálogo Steel Tiger): base por línea y color, soporte de aluminio por vehículo.
+  if (/impactus|optimus|strong|alumin/.test(t)) {
+    const negro = /negr/.test(t);
+    let baseAl = "SIN BASE ???";
+    if (/impactus/.test(t)) baseAl = negro ? "EIMN000N" : "EIM000";
+    else if (/optimus/.test(t)) baseAl = negro ? "EOPN000" : "EOP000";
+    else if (/strong/.test(t)) baseAl = negro ? "ESGN000" : "ESG000";
+    return `${baseAl} + ${soporteAluminio(t)}`;
+  }
   let base = "EBW000";
   if (/silverado|chevrolet|chev /.test(t)) base = "EBWL001";
   else if (/galvaniz/.test(t) && !/wild/.test(t)) base = "EBT000";

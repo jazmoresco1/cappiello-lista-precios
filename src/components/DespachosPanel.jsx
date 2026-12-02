@@ -120,10 +120,19 @@ td{border:1px solid #9E1B1F;padding:6px;font-size:12px}
 </body></html>`;
 }
 
+// Filtros por estado del envío. "Entregadas" sale de la vista de pendientes.
+const FILTROS = [
+  { id: "pendientes", label: "Pendientes de despacho", fn: (s) => !s.despachado },
+  { id: "camino", label: "En camino", fn: (s) => s.despachado && !s.entregado },
+  { id: "entregadas", label: "Entregadas", fn: (s) => s.entregado },
+  { id: "todas", label: "Todas", fn: () => true },
+];
+
 export default function DespachosPanel({ onClose }) {
   const [ventas, setVentas] = useState(null);
   const [error, setError] = useState(null);
   const [seguimientos, setSeguimientos] = useState({}); // { [orden]: { codigo, link } }
+  const [filtro, setFiltro] = useState("pendientes");
 
   useEffect(() => {
     fetch("/api/ml/ordenes?dias=30")
@@ -181,6 +190,10 @@ export default function DespachosPanel({ onClose }) {
   const avisarDespacho = (orden) => avisar(orden, "shipped");
   const avisarEntrega = (orden) => avisar(orden, "delivered");
 
+  const fnFiltro = FILTROS.find((f) => f.id === filtro).fn;
+  const visibles = (ventas || []).filter((v) => fnFiltro(seguimientos[v.orden] || {}));
+  const cuenta = (fn) => (ventas || []).filter((v) => fn(seguimientos[v.orden] || {})).length;
+
   const imprimir = (v) => {
     const w = window.open("", "_blank");
     if (!w) return;
@@ -201,13 +214,29 @@ export default function DespachosPanel({ onClose }) {
         {error && <p style={{ color: "#9E1B1F" }}>No se pudo cargar: {error}</p>}
         {!ventas && !error && <p>Cargando ventas...</p>}
         {ventas && ventas.length === 0 && <p>No hay ventas pendientes de despacho.</p>}
+        {ventas && ventas.length > 0 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
+            {FILTROS.map((f) => (
+              <button key={f.id} onClick={() => setFiltro(f.id)}
+                style={{
+                  padding: "6px 10px", borderRadius: 16, cursor: "pointer",
+                  border: "1px solid #9E1B1F",
+                  background: filtro === f.id ? "#9E1B1F" : "#fff",
+                  color: filtro === f.id ? "#fff" : "#9E1B1F",
+                }}>
+                {f.label} ({cuenta(f.fn)})
+              </button>
+            ))}
+          </div>
+        )}
+        {ventas && ventas.length > 0 && visibles.length === 0 && <p>No hay ventas en este filtro.</p>}
         <datalist id="transportes-lista">
           <option value="Andreani" />
           <option value="Vía Cargo" />
           <option value="Correo Argentino" />
         </datalist>
 
-        {(ventas || []).map((v) => {
+        {visibles.map((v) => {
           const seg = seguimientos[v.orden] || {};
           return (
             <div key={v.orden} style={{ border: "1px solid #ddd", borderRadius: 6, padding: 12, marginTop: 12 }}>

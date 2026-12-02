@@ -128,6 +128,17 @@ const FILTROS = [
   { id: "todas", label: "Todas", fn: () => true },
 ];
 
+// Estado real del envío: lo que figura en Mercado Libre manda sobre lo cargado en el panel.
+// Si ML ya dice "shipped" o "delivered", no se puede volver a avisar despacho.
+function estadoEfectivo(v, seg) {
+  const estadoML = v.envio?.estado;
+  return {
+    ...seg,
+    despachado: !!seg.despachado || estadoML === "shipped" || estadoML === "delivered",
+    entregado: !!seg.entregado || estadoML === "delivered",
+  };
+}
+
 export default function DespachosPanel({ onClose }) {
   const [ventas, setVentas] = useState(null);
   const [error, setError] = useState(null);
@@ -191,8 +202,8 @@ export default function DespachosPanel({ onClose }) {
   const avisarEntrega = (orden) => avisar(orden, "delivered");
 
   const fnFiltro = FILTROS.find((f) => f.id === filtro).fn;
-  const visibles = (ventas || []).filter((v) => fnFiltro(seguimientos[v.orden] || {}));
-  const cuenta = (fn) => (ventas || []).filter((v) => fn(seguimientos[v.orden] || {})).length;
+  const visibles = (ventas || []).filter((v) => fnFiltro(estadoEfectivo(v, seguimientos[v.orden] || {})));
+  const cuenta = (fn) => (ventas || []).filter((v) => fn(estadoEfectivo(v, seguimientos[v.orden] || {}))).length;
 
   const imprimir = (v) => {
     const w = window.open("", "_blank");
@@ -238,6 +249,7 @@ export default function DespachosPanel({ onClose }) {
 
         {visibles.map((v) => {
           const seg = seguimientos[v.orden] || {};
+          const est = estadoEfectivo(v, seg);
           return (
             <div key={v.orden} style={{ border: "1px solid #ddd", borderRadius: 6, padding: 12, marginTop: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -270,20 +282,20 @@ export default function DespachosPanel({ onClose }) {
                   }}
                   onBlur={() => guardarSeg(v.orden)} />
                 <button onClick={() => imprimir(v)}>Imprimir remito</button>
-                {!seg.despachado && (
+                {!est.despachado && (
                   <button onClick={() => avisarDespacho(v.orden)}
                     title="Marca la venta como despachada en Mercado Libre y avisa al comprador">
                     Avisar despacho
                   </button>
                 )}
-                {seg.despachado && !seg.entregado && (
+                {est.despachado && !est.entregado && (
                   <button onClick={() => avisarEntrega(v.orden)}
                     title="Avisa al comprador que el paquete fue entregado">
                     Avisar entrega
                   </button>
                 )}
-                {seg.despachado && <span style={{ color: "#2e7d32" }}>✔ Despacho avisado</span>}
-                {seg.entregado && <span style={{ color: "#2e7d32" }}>✔ Entrega avisada</span>}
+                {est.despachado && <span style={{ color: "#2e7d32" }}>✔ Despacho avisado</span>}
+                {est.entregado && <span style={{ color: "#2e7d32" }}>✔ Entrega avisada</span>}
               </div>
             </div>
           );
